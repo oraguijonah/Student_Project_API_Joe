@@ -4,6 +4,7 @@ const Student = require("../models/student");
 const { profile } = require("console");
 const bcrypt = require("bcryptjs");
 const { sendEmail } = require("../helpers/brevo");
+const jwt = require("jsonwebtoken")
 // const addFunction = ()=>2*3
 // console.log(addFunction())
 
@@ -12,7 +13,7 @@ exports.createStudent = async (req, res) => {
 
         const uploadedPicture =await cloudinary.uploader.upload(req.file.path).then((result)=>{return result}).catch((err)=>console.log("Unable to upload image to cloudinary due to" + err))
 
-        console.log(uploadedPicture)
+     
         const checkStudent = await Student.findOne({ email:req.body.email });
         if (checkStudent) {
             return res.status(400).json({ message: `Student with the email ${req.body.email} already exists` });
@@ -42,11 +43,18 @@ const encryptpassword = await bcrypt.hash(req.body.password,saltRound)
 //   html: "<html><body><p>Hello,</p><p>This is my first transactional email.</p></body></html>",
 // });       
 
+const token = jwt.sign({id:student._id}, process.env.jwtSecret,{expiresIn:"30m"})
+
+ const textContent = `Hello, ${student.firstName}, welcome to Student Portal,\n
+ We are glad to have you on our platform.\n
+ Kindly use this link below to activate your account \n
+ ${req.protocol}://${req.get("host")}/student/activateAcount/${token}
+ `
 sendEmail({
 
     email:req.body.email,
     subject:"Welcome to my world",
-   textContent:"Welcome to my class use this 0tp of 5566 to verify your account "
+   textContent:textContent
 })
  res.status(201).json({ message: "Student successfully created", data: student });
         fs.unlink(req.file.path,(err)=>{if(err){console.log(err)}});
@@ -111,3 +119,72 @@ exports.updateProfilePicture = async (req, res) => {
         res.status(500).json({ message: "An error occured", error: err.message });
     }
 }; 
+
+
+exports.login = async(req,res)=>{
+    try {
+
+
+        const {email,password} = req.body
+ 
+
+        const checkEmail =  await Student.findOne({email})
+ 
+
+        if(!checkEmail){
+            return res.status(404).json({message:"Invalid credentials"})
+        }
+
+        const checkpassword = await bcrypt.compare(password,checkEmail.password)
+      
+  
+        if(!checkpassword ){
+                return res.status(400).json({message:"Invalid credentials"})
+            } 
+
+if(!checkEmail.isVerified ){
+    return res.status(401).json ({
+        message:"Account not yet verified"
+    })
+}
+
+const token = jwt.sign({id:checkEmail._id}, process.env.jwtSecret,{expiresIn:"30m"})
+
+
+res.status(200).json({
+    message:"Login succesfull",
+    data:{
+        token,
+        id:checkEmail._id,
+        email:checkEmail.email
+    }
+
+})
+    } catch (error) {
+              res.status(500).json({ message: "An error occured", error: error.message });
+  
+    }
+}
+
+exports.activateaccount = async(req,res)=>{
+    try {
+const token = req.params.token
+
+const verify = jwt.verify(token, process.env.jwtSecret)
+
+const findUser  = await Student.findOne({_id:verify.id})
+
+if(!findUser){
+    return res.status(404).json({message:"Student not found"})
+}
+
+findUser.isVerified = true
+await findUser.save()
+
+res.status(200).json({message:"Account succesfully verified",data:findUser})
+        
+    } catch (error) {
+             res.status(500).json({ message: "An error occured", error: err.message });
+   
+    }
+}
