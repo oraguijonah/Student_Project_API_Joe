@@ -143,8 +143,23 @@ exports.login = async(req,res)=>{
             } 
 
 if(!checkEmail.isVerified ){
+
+    const token = jwt.sign({id:checkEmail._id}, process.env.jwtSecret,{expiresIn:"30m"})
+
+ const textContent = `Hello, ${checkEmail.firstName}, welcome to Student Portal,\n
+ We are glad to have you on our platform.\n
+ Kindly use this link below to activate your account \n
+ ${req.protocol}://${req.get("host")}/student/activateAcount/${token}
+ `
+sendEmail({
+
+    email:req.body.email,
+    subject:"Welcome to my world",
+   textContent:textContent
+})
+
     return res.status(401).json ({
-        message:"Account not yet verified"
+        message:"Account not yet verified"  
     })
 }
 

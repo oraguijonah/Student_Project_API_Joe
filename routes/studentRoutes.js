@@ -11,5 +11,5 @@ router.delete("/student/:studentId",deleteStudent)
 router.patch("/student/:studentId/profilePicture",upload.single("profilePicture"),updateProfilePicture)
 router.post("/student/login",upload.single("profilePicture"),login)
 
-router.patch("/student/activateAcount/:token",activateaccount)
+router.get("/student/activateAcount/:token",activateaccount)
 module.exports = router
