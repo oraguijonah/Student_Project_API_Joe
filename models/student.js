@@ -9,6 +9,8 @@ const studentSchema = new mongoose.Schema({
     password: { type: String, required: true, minlength: 6 },
     profilePicture: { type: String, required: true },
     profilePictureId: { type: String },
+    otp: { type: String },
+    passwordOtp :{type:String},
     isVerified:{type:Boolean,default:false},
     courses: [{ type: mongoose.Schema.Types.ObjectId, ref: "Course" }],
 }, { timestamps: true })
