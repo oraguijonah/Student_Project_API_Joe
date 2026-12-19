@@ -111,14 +111,15 @@ exports.deleteStudent = async (req, res) => {
 
 exports.updateProfilePicture = async (req, res) => {
     try {
-        const student = await Student.findById(req.params.studentId);
+console.log(req.user)
+        const student = await Student.findById(req.user);
         if (!student) return res.status(404).json({ message: "Student not found" });
 
         await cloudinary.uploader.destroy(student.profilePictureId);
         const uploaded = await cloudinary.uploader.upload(req.file.path);
 
         const updated = await Student.findByIdAndUpdate(
-            req.params.studentId,
+      req.user,
             { profilePicture: uploaded.secure_url, profilePictureId: uploaded.public_id },
             { new: true }
         );
@@ -173,7 +174,7 @@ sendEmail({
     })
 }
 
-const token = jwt.sign({id:checkEmail._id}, process.env.jwtSecret,{expiresIn:"30m"})
+const token = jwt.sign({id:checkEmail._id,role:checkEmail.role}, process.env.jwtSecret,{expiresIn:"30m"})
 
 
 res.status(200).json({

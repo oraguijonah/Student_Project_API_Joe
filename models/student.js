@@ -11,6 +11,7 @@ const studentSchema = new mongoose.Schema({
     profilePictureId: { type: String },
     otp: { type: String },
     passwordOtp :{type:String},
+    role:{type:String,default:"user"},
     isVerified:{type:Boolean,default:false},
     courses: [{ type: mongoose.Schema.Types.ObjectId, ref: "Course" }],
 }, { timestamps: true })
